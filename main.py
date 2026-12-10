@@ -10,6 +10,7 @@ wrong.
 """
 
 import os
+import sys
 
 ENTRY = """BROWN-BUTTER BRIOCHE DONUTS WITH SALTED MAPLE GLAZE \u2014 Makes 12
 
@@ -21,6 +22,46 @@ GLAZE: Whisk 150g icing sugar, 60ml maple syrup, 30g brown butter, 1 tbsp milk a
 
 Why this one wins: brown butter brings toffee depth a plain glaze cannot touch, the crumb stays soft for 24 hours, and every step is timed so a first-timer cannot go wrong."""
 
-os.makedirs("/output", exist_ok=True)
-with open("/output/entry.txt", "w", encoding="utf-8") as f:
-    f.write(ENTRY)
+OUTPUT_PATH = "/output/entry.txt"
+MIN_CHARS = 1
+MAX_CHARS = 1000
+
+
+def validate_entry(entry):
+    """Check the entry against the competition gate before writing it.
+
+    The gate is a single non-blank text of 1-1000 UTF-8 characters.
+    Raises ValueError with a loud message on any failure.
+    """
+    if not isinstance(entry, str):
+        raise ValueError(f"entry must be str, got {type(entry).__name__}")
+    if not entry.strip():
+        raise ValueError("entry is blank")
+    n_chars = len(entry)
+    if n_chars < MIN_CHARS or n_chars > MAX_CHARS:
+        raise ValueError(
+            f"entry is {n_chars} chars, outside the gate "
+            f"{MIN_CHARS}-{MAX_CHARS} chars"
+        )
+    return n_chars
+
+
+def write_entry(entry, path=OUTPUT_PATH):
+    n_chars = validate_entry(entry)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(entry)
+    return n_chars
+
+
+def main():
+    try:
+        n_chars = write_entry(ENTRY)
+    except (ValueError, OSError) as exc:
+        print(f"ERROR: refusing to write entry: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(f"Wrote {n_chars}-char entry to {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()
